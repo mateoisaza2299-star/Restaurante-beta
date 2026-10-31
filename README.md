@@ -1,14 +1,16 @@
 # Casa Lumbre
 
-Landing de una sola página para el restaurante. HTML, CSS y JavaScript sin frameworks.
+Landing de una sola página. HTML, CSS y JavaScript, sin frameworks.
 
 ## Dónde editar
 
-Todo lo que cambia con el local está en [`js/datos.js`](js/datos.js): nombre, frase, historia, carta, precios, teléfono, WhatsApp, dirección, horarios, mapa y redes.
+Textos, carta, horarios y contacto viven en [`js/datos.js`](js/datos.js).
 
-Los precios se escriben como número entero (`46000` se muestra `$46.000`). Las fotos van en `assets/fotos/`.
+La carta que ves es un ejemplo: `ejemplo: true` y `precio: null` se muestran como «Consultar». Cuando haya platos reales, quita `ejemplo` y escribe el precio en pesos, sin puntos.
 
-Para verla en local:
+Las fotos publicadas están en `img/` (WebP). La portada es el comedor.
+
+El horario, la dirección y los teléfonos también están en `index.html`, para que sigan visibles si el JavaScript no carga.
 
 ```bash
 python3 -m http.server 8765

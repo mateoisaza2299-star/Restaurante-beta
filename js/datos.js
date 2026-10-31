@@ -1,274 +1,243 @@
 /**
- * ============================================================
- *  CASA LUMBRE — ÚNICO LUGAR PARA EDITAR
- * ============================================================
- *  Mateo: cambia aquí el nombre, la historia, la carta,
- *  los precios, el teléfono, WhatsApp, la dirección,
- *  los horarios, el mapa y las redes.
+ * Casa Lumbre — textos, carta, horarios y fotos.
+ * Edita este archivo y recarga. El HTML de Visítanos
+ * repite horario, dirección y teléfonos por si el JS falla:
+ * si cambias esos datos, cámbialos también ahí.
  *
- *  No hace falta tocar index.html ni los estilos.
- *  Guarda este archivo, recarga la página y listo.
+ * CARTA DE EJEMPLO
+ * No hay platos reales. ejemplo: true y precio: null
+ * se muestran como "Consultar". Cuando exista la carta,
+ * quita ejemplo y escribe el precio en pesos, sin puntos:
+ * 46000 se ve con Intl.NumberFormat.
  *
- *  PRECIOS
- *  Escríbelos como número entero, en pesos, sin puntos
- *  ni signo de peso. Ejemplo: 46000 se muestra $46.000.
- *
- *  CARTA
- *  Cada plato usa nombre, descripcion (una línea) y precio.
- *  La carta ilustrada no muestra fotos. Los campos imagen
- *  y alt pueden quedarse; el menú no los pinta.
- *
- *  PARA AGREGAR O QUITAR UN PLATO
- *  Copia o borra un bloque dentro de su categoría.
- *  No hace falta tocar el HTML ni los estilos.
- *
- *    {
- *      nombre: "Nuevo plato",
- *      descripcion: "Una línea corta.",
- *      precio: 35000,
- *      imagen: "",
- *      alt: ""
- *    },
- * ============================================================
+ * FOTOS
+ * Las WebP están en img/. No llegaron chef, plato-01…06
+ * ni bebida-01: no hay retrato ni fotos de esos platos.
+ * hero y casa usan la misma foto del comedor.
  */
-/** Único WhatsApp de reservas. Si no hay número real, el valor es "PENDIENTE". */
 const WHATSAPP_RESERVAS = "+57 310 321 8845";
 
 const RESTAURANTE = {
-  /* ---------- Identidad ---------- */
   nombre: "Casa Lumbre",
   ciudad: "Medellín",
-  tagline: "Fuego lento y producto de temporada.",
-  titular: "Una casa, una brasa, pocos platos.",
+  barrio: "El Poblado",
+  tituloPagina: "Casa Lumbre · El Poblado, Medellín",
+  resumen:
+    "Casa Lumbre, cocina de brasa y horno de leña en El Poblado, Medellín. Fuego lento y producto de temporada.",
+  tagline: "Fuego lento y producto de temporada",
+  lineas: ["Casa", "Lumbre"],
+  ceja: "El Poblado",
+  titular: "El fuego hace la casa.",
   historia: [
-    "Casa Lumbre ocupa una casa de 1948 en El Poblado. La cocina trabaja con brasa y horno, y con pocos proveedores: huertas del Oriente antioqueño, pescado del Pacífico y quesos de Boyacá.",
-    "La carta es corta a propósito. Cambia con la semana, pero el gesto se mantiene: fuego lento y un plato que se entiende a la primera.",
+    "Mariana Vélez cocina en esta casa de 1948, en El Poblado. El fuego es brasa y horno de leña.",
+    "La carta cambia con la semana. Llega huerta del Oriente, pescado del Pacífico y quesos de Boyacá.",
   ],
-  notaCarta: "Precios en pesos colombianos. La carta sigue al mercado de la semana.",
+  retratoPie: "La cocina, frente al horno",
+  notaCarta: "Carta de ejemplo. Confirmamos platos y precios en la mesa.",
+  cartaEjemplo: true,
 
-  /* ---------- Imágenes de la portada y de la historia ---------- */
-  hero: {
-    imagen: "assets/fotos/hero-costilla.jpg",
-    alt: "Costilla corta glaseada con yuca confitada y jus",
-  },
-  retrato: {
-    imagen: "assets/fotos/chef.jpg",
-    alt: "Mariana Vélez emplatando en la cocina de Casa Lumbre",
-    pie: "Mariana Vélez, cocinera",
-  },
-
-  /* ---------- Contacto, horarios y mapa ---------- */
-  /* Teléfono visible. El enlace tel: se arma solo. */
   telefono: "+57 604 322 4810",
-  /* WhatsApp con indicativo de país. La fuente es WHATSAPP_RESERVAS. */
   whatsapp: WHATSAPP_RESERVAS,
   mensajeWhatsapp: "Hola, quiero reservar una mesa en Casa Lumbre.",
-  textoReserva: "Escríbenos por WhatsApp y confirmamos la mesa.",
   correo: "hola@casalumbre.co",
-  /* Cada línea de la dirección se muestra en su propio renglón. */
   direccion: ["Carrera 37 #8A-15", "El Poblado, Medellín"],
-  /* Texto que Google Maps usa para centrar el mapa. */
   mapa: "Carrera 37 #8A-15, El Poblado, Medellín, Colombia",
+
+  /* Día JS: 0 domingo … 6 sábado. Turnos [abre, cierra], inclusive. */
+  servicio: {
+    0: [["12:00", "16:00"]],
+    1: [],
+    2: [["12:00", "15:00"], ["18:30", "22:30"]],
+    3: [["12:00", "15:00"], ["18:30", "22:30"]],
+    4: [["12:00", "15:00"], ["18:30", "22:30"]],
+    5: [["12:00", "15:30"], ["18:30", "23:30"]],
+    6: [["12:00", "15:30"], ["18:30", "23:30"]],
+  },
   horarios: [
-    { dia: "Martes a jueves", horas: "12:00–15:00 · 18:30–22:30" },
-    { dia: "Viernes y sábado", horas: "12:00–15:30 · 18:30–23:30" },
-    { dia: "Domingo", horas: "12:00–16:00" },
-    { dia: "Lunes", horas: "Cerrado" },
+    { dia: "Lunes", horas: "Cerrado", diaSemana: 1 },
+    { dia: "Martes", horas: "12:00–15:00 · 18:30–22:30", diaSemana: 2 },
+    { dia: "Miércoles", horas: "12:00–15:00 · 18:30–22:30", diaSemana: 3 },
+    { dia: "Jueves", horas: "12:00–15:00 · 18:30–22:30", diaSemana: 4 },
+    { dia: "Viernes", horas: "12:00–15:30 · 18:30–23:30", diaSemana: 5 },
+    { dia: "Sábado", horas: "12:00–15:30 · 18:30–23:30", diaSemana: 6 },
+    { dia: "Domingo", horas: "12:00–16:00", diaSemana: 0 },
   ],
-  /* Sustituye estas URLs por las redes reales del restaurante. */
   redes: [
     { nombre: "Instagram", url: "https://instagram.com/casalumbre.medellin" },
     { nombre: "Facebook", url: "https://facebook.com/casalumbre.medellin" },
   ],
 
-  /* ---------- Carta: categorías, platos y precios ---------- */
   carta: [
     {
       id: "entradas",
       nombre: "Entradas",
-      nota: "Para abrir la mesa.",
+      nota: "Para abrir.",
       platos: [
         {
           nombre: "Tartar de atún del Pacífico",
-          descripcion: "Atún, aguacate, ají dulce y chips de plátano verde.",
-          precio: 46000,
-          imagen: "assets/fotos/plato-tartar.jpg",
-          alt: "Tartar de atún con aguacate y chips de plátano",
+          descripcion: "Atún, aguacate, ají dulce y chips de plátano.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Burrata con tomate de árbol",
-          descripcion: "Burrata, tomate de árbol asado, albahaca y aceite de hierbas.",
-          precio: 42000,
-          imagen: "assets/fotos/plato-burrata.jpg",
-          alt: "Burrata abierta con tomate de árbol asado y albahaca",
+          descripcion: "Tomate de árbol asado, albahaca y aceite de hierbas.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Croquetas de yuca",
-          descripcion: "Yuca y queso costeño, con alioli de cilantro.",
-          precio: 28000,
-          imagen: "assets/fotos/plato-croquetas.jpg",
-          alt: "Croquetas de yuca y queso costeño con alioli de cilantro",
+          descripcion: "Yuca, queso costeño y alioli de cilantro.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Ceviche de camarón",
           descripcion: "Camarón, leche de tigre y maíz tostado.",
-          precio: 44000,
-          imagen: "assets/fotos/plato-ceviche.jpg",
-          alt: "Ceviche de camarón con leche de tigre y maíz tostado",
+          precio: null,
+          ejemplo: true,
         },
       ],
     },
     {
-      id: "fuertes",
-      nombre: "Platos fuertes",
-      nota: "Del fuego, al centro de la mesa.",
+      id: "brasa",
+      nombre: "Brasa y horno",
+      nota: "Del fuego.",
       platos: [
         {
           nombre: "Pulpo a la brasa",
-          descripcion: "Tentáculo marcado al fuego, puré de papa criolla y pimentón ahumado.",
-          precio: 82000,
-          imagen: "assets/fotos/plato-pulpo.jpg",
-          alt: "Pulpo a la brasa sobre puré de papa criolla",
+          descripcion: "Tentáculo al fuego, puré de papa criolla y pimentón ahumado.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Costilla corta glaseada",
-          descripcion: "Costilla lacada con panela, yuca confitada y jus.",
-          precio: 89000,
-          imagen: "assets/fotos/plato-costilla.jpg",
-          alt: "Costilla corta glaseada con yuca confitada",
+          descripcion: "Lacada con panela, yuca confitada y jus.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Pescado del día",
-          descripcion: "Filete a la plancha, arroz de coco y ají suave.",
-          precio: 76000,
-          imagen: "assets/fotos/plato-pescado.jpg",
-          alt: "Filete de pescado a la plancha con arroz de coco",
+          descripcion: "A la plancha, con arroz de coco y ají suave.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Risotto de maíz",
-          descripcion: "Maíz tierno, queso paipa y hongos salteados.",
-          precio: 64000,
-          imagen: "assets/fotos/plato-risotto.jpg",
-          alt: "Risotto de maíz con queso paipa y hongos salteados",
+          descripcion: "Maíz tierno, queso paipa y hongos.",
+          precio: null,
+          ejemplo: true,
         },
       ],
     },
     {
       id: "postres",
       nombre: "Postres",
-      nota: "Algo dulce, en porción justa.",
+      nota: "Para cerrar.",
       platos: [
         {
           nombre: "Volcán de chocolate",
           descripcion: "Chocolate al 70% y helado de café.",
-          precio: 28000,
-          imagen: "assets/fotos/plato-chocolate.jpg",
-          alt: "Volcán de chocolate con centro fundido y helado de café",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Tres leches de coco",
-          descripcion: "Bizcocho empapado, crema de coco y maracuyá.",
-          precio: 26000,
-          imagen: "assets/fotos/plato-tres-leches.jpg",
-          alt: "Porción de tres leches de coco con maracuyá",
+          descripcion: "Bizcocho, crema de coco y maracuyá.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Flan de arequipe",
-          descripcion: "Flan de arequipe con sal marina.",
-          precio: 24000,
-          imagen: "assets/fotos/plato-flan.jpg",
-          alt: "Flan de arequipe con caramelo y sal marina",
+          descripcion: "Con sal marina.",
+          precio: null,
+          ejemplo: true,
         },
       ],
     },
     {
       id: "bebidas",
       nombre: "Bebidas",
-      nota: "Sin prisa.",
+      nota: "Para acompañar.",
       platos: [
         {
           nombre: "Limonada de hierbabuena",
           descripcion: "Limón, hierbabuena y panela.",
-          precio: 12000,
-          imagen: "assets/fotos/plato-limonada.jpg",
-          alt: "Limonada de hierbabuena con hielo",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Jugo de lulo",
           descripcion: "Lulo exprimido, sin azúcar añadida.",
-          precio: 11000,
-          imagen: "assets/fotos/plato-lulo.jpg",
-          alt: "Vaso de jugo de lulo recién exprimido",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Maracuyá y ginebra",
-          descripcion: "Maracuyá, ginebra y un cubo de hielo.",
-          precio: 34000,
-          imagen: "assets/fotos/plato-coctel.jpg",
-          alt: "Cóctel de maracuyá con hielo en vaso corto",
+          descripcion: "Maracuyá, ginebra y hielo.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Copa de vino de la casa",
-          descripcion: "Tinto o blanco. Pregunta por la botella abierta.",
-          precio: 29000,
-          imagen: "assets/fotos/plato-vino.jpg",
-          alt: "Copa de vino tinto de la casa",
+          descripcion: "Tinto o blanco, de la botella abierta.",
+          precio: null,
+          ejemplo: true,
         },
         {
           nombre: "Café de origen",
-          descripcion: "Filtrado de la semana, en taza o para llevar.",
-          precio: 9000,
-          imagen: "assets/fotos/plato-cafe.jpg",
-          alt: "Taza de café de origen filtrado",
+          descripcion: "Filtrado de la semana.",
+          precio: null,
+          ejemplo: true,
         },
       ],
     },
   ],
 
-  /* ---------- Galería ---------- */
+  /* Si #galeria-grid ya tiene fotos, el HTML manda y esto no las repinta. */
   galeria: [
     {
-      imagen: "assets/fotos/comedor.jpg",
-      alt: "Comedor de Casa Lumbre con mesas de nogal y luz de tarde",
+      imagen: "img/hero-1280.webp",
+      srcset: "img/hero-640.webp 640w, img/hero-800.webp 800w, img/hero-1280.webp 1280w, img/hero-1376.webp 1376w",
+      sizes: "(min-width: 800px) 92vw, 100vw",
+      width: 1376,
+      height: 768,
+      alt: "Comedor de Casa Lumbre: mesas vestidas, lámparas de bronce y el horno de leña al fondo",
     },
     {
-      imagen: "assets/fotos/galeria-mesa.jpg",
-      alt: "Mesa puesta con cerámica clara, lino y vasos de barro",
+      imagen: "img/barra-928.webp",
+      srcset: "img/barra-640.webp 640w, img/barra-800.webp 800w, img/barra-928.webp 928w",
+      sizes: "(min-width: 800px) 46vw, 100vw",
+      width: 928,
+      height: 1152,
+      alt: "Barra de madera con copas, botellas iluminadas y un cóctel con hielo en primer plano",
     },
     {
-      imagen: "assets/fotos/galeria-ventana.jpg",
-      alt: "Ventanal del comedor con sombra larga sobre el piso",
+      imagen: "img/mesa-928.webp",
+      srcset: "img/mesa-640.webp 640w, img/mesa-800.webp 800w, img/mesa-928.webp 928w",
+      sizes: "(min-width: 800px) 46vw, 100vw",
+      width: 928,
+      height: 1152,
+      alt: "Mesa junto a la ventana, con platos, copas de vino y el jardín de fondo",
     },
     {
-      imagen: "assets/fotos/galeria-horno.jpg",
-      alt: "Horno de leña con brasas en la cocina",
+      imagen: "img/horno-1264.webp",
+      srcset: "img/horno-640.webp 640w, img/horno-800.webp 800w, img/horno-1264.webp 1264w",
+      sizes: "(min-width: 800px) 92vw, 100vw",
+      width: 1264,
+      height: 848,
+      alt: "Dos cocineros trabajan la parrilla frente al horno de leña",
     },
     {
-      imagen: "assets/fotos/plato-pulpo.jpg",
-      alt: "Detalle del pulpo a la brasa",
-    },
-    {
-      imagen: "assets/fotos/plato-chocolate.jpg",
-      alt: "Volcán de chocolate recién abierto",
+      imagen: "img/costilla-1280.webp",
+      srcset: "img/costilla-640.webp 640w, img/costilla-800.webp 800w, img/costilla-1280.webp 1280w",
+      sizes: "(min-width: 800px) 92vw, 100vw",
+      width: 1280,
+      height: 714,
+      alt: "Costilla glaseada con yuca dorada y salsa, servida en cerámica clara",
     },
   ],
 
-  /* ---------- Testimonios ---------- */
-  testimonios: [
-    {
-      cita: "La costilla llega lacada y la yuca, suave. El comedor es sereno: se puede conversar.",
-      nombre: "Camila Restrepo",
-      detalle: "Medellín",
-    },
-    {
-      cita: "Pedimos el pulpo y el volcán de chocolate. Los tiempos fueron justos y el servicio, atento sin invadir.",
-      nombre: "Andrés Gil",
-      detalle: "Envigado",
-    },
-    {
-      cita: "Vine un domingo al almuerzo. La carta es corta y todo estaba bien hecho. Volveré por el tartar.",
-      nombre: "Lucía Mejía",
-      detalle: "Bogotá",
-    },
-  ],
+  /* Sin reseñas reales: la sección se oculta. */
+  testimonios: [],
 };

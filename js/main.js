@@ -1,8 +1,7 @@
 /**
- * Pinta la página con los datos de js/datos.js
- * y activa la navegación, las pestañas de la carta,
- * la reserva, la galería y las animaciones.
- * Si los datos no están, el HTML estático sigue visible.
+ * Pinta la carta desde RESTAURANTE, marca el día,
+ * valida la reserva y abre WhatsApp con el mensaje en UTF-8.
+ * Horario, dirección y teléfonos siguen en el HTML si esto falla.
  */
 (function () {
   const datos = typeof RESTAURANTE === "undefined" ? null : RESTAURANTE;
@@ -11,9 +10,15 @@
     currency: "COP",
     maximumFractionDigits: 0,
   });
+  const NOMBRES_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
   function soloDigitos(valor) {
     return String(valor || "").replace(/\D/g, "");
+  }
+
+  function texto(el, valor) {
+    if (!el || valor == null || valor === "") return;
+    if (el.textContent !== valor) el.textContent = valor;
   }
 
   function formatoPrecio(valor) {
@@ -37,10 +42,10 @@
     return digitos;
   }
 
-  function urlWhatsapp(texto) {
+  function urlWhatsapp(mensaje) {
     const numero = numeroWhatsapp();
     if (!numero) return "";
-    return "https://wa.me/" + numero + "?text=" + encodeURIComponent(texto || "");
+    return "https://wa.me/" + numero + "?text=" + encodeURIComponent(mensaje || "");
   }
 
   function urlMapaExterno() {
@@ -61,6 +66,8 @@
 
   function crearLineas(contenedor, lineas) {
     if (!contenedor || !Array.isArray(lineas) || !lineas.length) return;
+    const actual = [...contenedor.querySelectorAll("span")].map((nodo) => nodo.textContent);
+    if (actual.length === lineas.length && actual.every((linea, i) => linea === lineas[i])) return;
     contenedor.replaceChildren();
     lineas.forEach((linea) => {
       const span = document.createElement("span");
@@ -69,134 +76,51 @@
     });
   }
 
-  function mostrarAviso(texto) {
-    let aviso = document.getElementById("aviso-global");
-    if (!aviso) {
-      aviso = document.createElement("p");
-      aviso.id = "aviso-global";
-      aviso.className = "aviso-datos";
-      aviso.setAttribute("role", "status");
-      const main = document.getElementById("contenido");
-      main.insertBefore(aviso, main.firstChild);
-    }
-    aviso.hidden = false;
-    aviso.textContent = texto;
-  }
-
   function ponerMeta(selector, valor) {
     const nodo = document.querySelector(selector);
     if (nodo && valor) nodo.setAttribute("content", valor);
   }
 
-  function fijarAnclasReserva() {
-    ["btn-reserva-nav", "btn-reserva-hero", "btn-reserva-visita", "btn-reserva-pie"].forEach((id) => {
-      const enlace = document.getElementById(id);
-      if (!enlace) return;
-      enlace.href = "#reservar";
-      enlace.removeAttribute("target");
-    });
-  }
-
   function pintarIdentidad() {
-    const titulo = datos.nombre + " · " + datos.ciudad;
-    document.title = titulo;
-    const resumen =
-      datos.nombre +
-      ", " +
-      datos.tagline +
-      (Array.isArray(datos.direccion) && datos.direccion.length ? " " + datos.direccion.join(", ") + "." : "");
-    ponerMeta('meta[name="description"]', resumen);
-    ponerMeta('meta[property="og:title"]', titulo);
-    ponerMeta('meta[property="og:description"]', resumen);
-    ponerMeta('meta[name="twitter:title"]', titulo);
-    ponerMeta('meta[name="twitter:description"]', resumen);
+    if (datos.tituloPagina) document.title = datos.tituloPagina;
+    if (datos.resumen) {
+      ponerMeta('meta[name="description"]', datos.resumen);
+      ponerMeta('meta[property="og:description"]', datos.resumen);
+      ponerMeta('meta[name="twitter:description"]', datos.resumen);
+    }
+    if (datos.tituloPagina) {
+      ponerMeta('meta[property="og:title"]', datos.tituloPagina);
+      ponerMeta('meta[name="twitter:title"]', datos.tituloPagina);
+    }
 
     const logo = document.getElementById("logo");
-    if (datos.nombre) {
-      logo.textContent = datos.nombre;
+    if (logo && datos.nombre) {
+      texto(logo, datos.nombre);
       logo.setAttribute("aria-label", datos.nombre + ", inicio");
     }
 
-    const heroFoto = document.getElementById("hero-foto");
-    if (datos.hero && datos.hero.imagen) {
-      heroFoto.src = datos.hero.imagen;
-      heroFoto.alt = datos.hero.alt || "Foto de " + datos.nombre;
-      heroFoto.decoding = "async";
-      heroFoto.loading = "eager";
-      heroFoto.setAttribute("fetchpriority", "high");
-    }
-    if (datos.ciudad) document.getElementById("hero-ceja").textContent = datos.ciudad;
-    if (datos.nombre) document.getElementById("hero-titulo").textContent = datos.nombre;
-    if (datos.tagline) document.getElementById("hero-frase").textContent = datos.tagline;
+    texto(document.getElementById("hero-ceja"), datos.ceja || datos.barrio);
+    texto(document.getElementById("hero-frase"), datos.tagline);
+    texto(document.getElementById("acerca-titulo"), datos.titular);
+    texto(document.getElementById("acerca-pie"), datos.retratoPie);
+    texto(document.getElementById("menu-nota"), datos.notaCarta);
 
-    if (datos.titular) document.getElementById("acerca-titulo").textContent = datos.titular;
     if (Array.isArray(datos.historia) && datos.historia.length) {
       const cuerpo = document.getElementById("acerca-cuerpo");
-      cuerpo.replaceChildren();
-      datos.historia.forEach((parrafo) => {
-        const p = document.createElement("p");
-        p.textContent = parrafo;
-        cuerpo.appendChild(p);
-      });
+      if (cuerpo) {
+        const actual = [...cuerpo.querySelectorAll("p")].map((nodo) => nodo.textContent);
+        const igual =
+          actual.length === datos.historia.length && actual.every((linea, i) => linea === datos.historia[i]);
+        if (!igual) {
+          cuerpo.replaceChildren();
+          datos.historia.forEach((parrafo) => {
+            const p = document.createElement("p");
+            p.textContent = parrafo;
+            cuerpo.appendChild(p);
+          });
+        }
+      }
     }
-
-    const retrato = document.getElementById("acerca-img");
-    if (datos.retrato && datos.retrato.imagen) {
-      retrato.src = datos.retrato.imagen;
-      retrato.alt = datos.retrato.alt || "Cocina de " + datos.nombre;
-      retrato.loading = "lazy";
-      retrato.decoding = "async";
-    }
-    if (datos.retrato && datos.retrato.pie) document.getElementById("acerca-pie").textContent = datos.retrato.pie;
-    if (datos.notaCarta) document.getElementById("menu-nota").textContent = datos.notaCarta;
-  }
-
-  function pintarNavegacion() {
-    const nav = document.getElementById("navegacion");
-    const enlaces = [
-      { etiqueta: "Nosotros", href: "#nosotros" },
-      { etiqueta: "Menú", href: "#menu" },
-      { etiqueta: "Galería", href: "#galeria" },
-      { etiqueta: "Visítanos", href: "#visita" },
-    ];
-    nav.replaceChildren();
-    enlaces.forEach((item) => {
-      const a = document.createElement("a");
-      a.href = item.href;
-      a.textContent = item.etiqueta;
-      nav.appendChild(a);
-    });
-  }
-
-  const DIBUJOS = {
-    tenedor: '<svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8c.4 7 .2 14 2.2 20M20 6v22M26 8c-.4 7-.2 14-2.2 20M16 28c2.4 3.2 5.6 3.2 8 0M20 30v34"/></svg>',
-    cuchillo: '<svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12c1-7 9-7 10 1l2 16c-1 5-9 5-11 0zM21 30v34"/></svg>',
-    cuchara: '<svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="20" cy="16" rx="8" ry="10"/><path d="M20 26v38"/></svg>',
-    batidor: '<svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 38c-12-8-12-24 0-28M20 38c12-8 12-24 0-28M20 38c-6-8-5-20 0-24M20 38c6-8 5-20 0-24M20 38v28"/></svg>',
-    sarten: '<svg viewBox="0 0 64 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="24" cy="26" rx="16" ry="10"/><path d="M40 26h16M12 20c4-6 16-6 22 0"/></svg>',
-    cucharon: '<svg viewBox="0 0 48 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="10"/><path d="M26 24l12 36"/></svg>',
-    copa: '<svg viewBox="0 0 40 72" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h20M12 8c-1 12 2 18 8 20 6-2 9-8 8-20M20 28v22M12 52h16"/></svg>',
-    taza: '<svg viewBox="0 0 48 56" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h18v16a9 9 0 0 1-18 0zM28 18h4a6 6 0 0 1 0 12h-4M8 46h28"/></svg>',
-    hoja: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34C8 26 8 12 22 8c4 8 4 16-2 26zM20 34c0-8 2-14 8-18"/></svg>',
-    llama: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 34c-7-5-9-12-5-18 1 4 3 5 3 5 0-6 3-11 7-14-1 5 2 7 2 7 2-2 3-5 3-5 4 5 2 13-10 25z"/></svg>',
-    pastel: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h24v8H8zM10 20c2-6 6-8 10-8s8 2 10 8M20 12V8"/></svg>',
-    vaso: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h20l-4 14a8 8 0 0 1-12 0zM20 22v8M13 32h14"/></svg>',
-  };
-
-  const ESTANTE = ["tenedor", "cuchillo", "cuchara", "batidor", "sarten", "cucharon", "copa", "taza"];
-  const ICONO_CATEGORIA = {
-    entradas: "hoja",
-    fuertes: "llama",
-    postres: "pastel",
-    bebidas: "vaso",
-  };
-
-  function icono(nombre) {
-    const marca = document.createElement("span");
-    marca.className = "doodle";
-    marca.setAttribute("aria-hidden", "true");
-    marca.innerHTML = DIBUJOS[nombre] || "";
-    return marca;
   }
 
   function crearPlato(plato) {
@@ -206,7 +130,7 @@
     const linea = document.createElement("div");
     linea.className = "plato-linea";
 
-    const titulo = document.createElement("h4");
+    const titulo = document.createElement("p");
     titulo.className = "plato-nombre";
     titulo.textContent = plato.nombre;
 
@@ -227,33 +151,15 @@
     return articulo;
   }
 
-  function crearEstante() {
-    const estante = document.createElement("div");
-    estante.className = "estante";
-    estante.setAttribute("aria-hidden", "true");
-
-    const fila = document.createElement("div");
-    fila.className = "estante-fila";
-    ESTANTE.forEach((nombre) => fila.appendChild(icono(nombre)));
-
-    const tabla = document.createElement("div");
-    tabla.className = "estante-tabla";
-    estante.append(fila, tabla);
-    return estante;
-  }
-
-  function avisoCarta(texto) {
-    const raiz = document.getElementById("carta");
-    const aviso = document.createElement("p");
-    aviso.className = "aviso-datos";
-    aviso.textContent = texto;
-    raiz.replaceChildren(aviso);
-  }
-
   function pintarCarta() {
     const raiz = document.getElementById("carta");
+    if (!raiz) return;
     if (!Array.isArray(datos.carta) || !datos.carta.length) {
-      avisoCarta("Hoy no hay platos publicados. Escríbenos y te contamos la carta de la semana.");
+      raiz.replaceChildren();
+      const aviso = document.createElement("p");
+      aviso.className = "aviso-datos";
+      aviso.textContent = "Hoy no hay platos publicados. Escríbenos y te contamos la carta de la semana.";
+      raiz.appendChild(aviso);
       return;
     }
 
@@ -262,10 +168,8 @@
     pestanas.setAttribute("role", "tablist");
     pestanas.setAttribute("aria-label", "Categorías de la carta");
 
-    const rejilla = document.createElement("div");
-    rejilla.className = "carta-rejilla";
-    rejilla.id = "carta-paneles";
-    rejilla.setAttribute("role", "tabpanel");
+    const paneles = document.createElement("div");
+    paneles.className = "carta-paneles";
 
     const botones = [];
 
@@ -274,36 +178,59 @@
         const activo = boton.dataset.categoria === id;
         boton.setAttribute("aria-selected", activo ? "true" : "false");
         boton.tabIndex = activo ? 0 : -1;
-        if (activo) rejilla.setAttribute("aria-labelledby", boton.id);
       });
-      rejilla.querySelectorAll(".categoria-caja").forEach((caja) => {
-        const visible = id === "todas" || caja.dataset.categoria === id;
-        caja.hidden = !visible;
-        if (visible) caja.classList.add("visible");
+      paneles.querySelectorAll(".categoria-caja").forEach((caja) => {
+        caja.hidden = caja.dataset.categoria !== id;
       });
     }
 
-    function crearTab(id, nombre) {
+    datos.carta.forEach((categoria, indice) => {
+      if (!categoria || !categoria.nombre || !Array.isArray(categoria.platos)) return;
+      const id = categoria.id || "cat-" + indice;
       const boton = document.createElement("button");
       boton.type = "button";
       boton.className = "pestana";
       boton.setAttribute("role", "tab");
-      boton.dataset.categoria = id;
       boton.id = "tab-" + id;
-      boton.textContent = nombre;
-      boton.setAttribute("aria-selected", id === "todas" ? "true" : "false");
-      boton.tabIndex = id === "todas" ? 0 : -1;
-      boton.setAttribute("aria-controls", id === "todas" ? "carta-paneles" : "carta-" + id);
+      boton.dataset.categoria = id;
+      boton.textContent = categoria.nombre;
+      boton.setAttribute("aria-controls", "carta-" + id);
+      boton.setAttribute("aria-selected", indice === 0 ? "true" : "false");
+      boton.tabIndex = indice === 0 ? 0 : -1;
       boton.addEventListener("click", () => seleccionar(id));
       botones.push(boton);
       pestanas.appendChild(boton);
-    }
 
-    crearTab("todas", "Toda la carta");
-    datos.carta.forEach((categoria) => {
-      if (categoria && categoria.nombre) crearTab(categoria.id || categoria.nombre, categoria.nombre);
+      const caja = document.createElement("section");
+      caja.className = "categoria-caja";
+      caja.id = "carta-" + id;
+      caja.dataset.categoria = id;
+      caja.setAttribute("role", "tabpanel");
+      caja.setAttribute("aria-labelledby", boton.id);
+      caja.hidden = indice !== 0;
+
+      const titulo = document.createElement("h3");
+      titulo.className = "categoria-titulo";
+      titulo.textContent = categoria.nombre;
+      caja.appendChild(titulo);
+
+      if (categoria.nota) {
+        const nota = document.createElement("p");
+        nota.className = "panel-nota";
+        nota.textContent = categoria.nota;
+        caja.appendChild(nota);
+      }
+
+      const lista = document.createElement("div");
+      lista.className = "platos";
+      categoria.platos.forEach((plato) => {
+        if (plato && plato.nombre) lista.appendChild(crearPlato(plato));
+      });
+      caja.appendChild(lista);
+      paneles.appendChild(caja);
     });
-    rejilla.setAttribute("aria-labelledby", "tab-todas");
+
+    if (!botones.length) return;
 
     pestanas.addEventListener("keydown", (evento) => {
       const claves = ["ArrowRight", "ArrowLeft", "Home", "End"];
@@ -320,134 +247,157 @@
       botones[siguiente].focus();
     });
 
-    datos.carta.forEach((categoria) => {
-      if (!categoria || !Array.isArray(categoria.platos)) return;
-      const caja = document.createElement("section");
-      caja.className = "categoria-caja revelar";
-      caja.dataset.categoria = categoria.id || categoria.nombre;
-      caja.id = "carta-" + caja.dataset.categoria;
-      caja.setAttribute("aria-labelledby", "titulo-" + caja.dataset.categoria);
+    raiz.replaceChildren(pestanas, paneles);
+  }
 
-      const cabeza = document.createElement("div");
-      cabeza.className = "categoria-cabeza";
-      cabeza.appendChild(icono(ICONO_CATEGORIA[categoria.id] || "hoja"));
+  function aplicarFoto(img, foto) {
+    if (!img || !foto) return;
+    if (foto.srcset) img.setAttribute("srcset", foto.srcset);
+    if (foto.sizes) img.setAttribute("sizes", foto.sizes);
+    if (foto.width) img.width = foto.width;
+    if (foto.height) img.height = foto.height;
+    if (foto.alt) img.alt = foto.alt;
+    img.decoding = "async";
+    if (img.getAttribute("fetchpriority") !== "high") img.loading = "lazy";
+    const actual = img.getAttribute("src");
+    if (foto.imagen && actual !== foto.imagen) img.src = foto.imagen;
+  }
 
-      const titulo = document.createElement("h3");
-      titulo.className = "categoria-titulo";
-      titulo.id = "titulo-" + caja.dataset.categoria;
-      titulo.textContent = categoria.nombre;
-      cabeza.appendChild(titulo);
-      caja.appendChild(cabeza);
-
-      if (categoria.nota) {
-        const nota = document.createElement("p");
-        nota.className = "panel-nota";
-        nota.textContent = categoria.nota;
-        caja.appendChild(nota);
-      }
-
-      const lista = document.createElement("div");
-      lista.className = "platos";
-      categoria.platos.forEach((plato) => {
-        if (plato && plato.nombre) lista.appendChild(crearPlato(plato));
-      });
-      caja.appendChild(lista);
-      rejilla.appendChild(caja);
-    });
-
-    if (!rejilla.childElementCount) {
-      avisoCarta("Hoy no hay platos publicados. Escríbenos y te contamos la carta de la semana.");
-      return;
-    }
-
-    raiz.replaceChildren(pestanas, crearEstante(), rejilla);
+  function crearFigura(foto) {
+    const figura = document.createElement("figure");
+    figura.className = "revelar";
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "galeria-btn";
+    const img = document.createElement("img");
+    aplicarFoto(img, foto);
+    boton.setAttribute("aria-label", "Ampliar foto: " + (foto.alt || "Casa Lumbre"));
+    boton.appendChild(img);
+    figura.appendChild(boton);
+    return figura;
   }
 
   function pintarGaleria() {
     const grid = document.getElementById("galeria-grid");
-    if (!Array.isArray(datos.galeria) || !datos.galeria.length) {
-      const aviso = document.createElement("p");
-      aviso.className = "aviso-datos";
-      aviso.textContent = "Todavía no hay fotos publicadas.";
-      grid.replaceChildren(aviso);
+    if (!grid) return;
+    const fotos = Array.isArray(datos.galeria) ? datos.galeria.filter((foto) => foto && foto.imagen) : [];
+    const figuras = [...grid.querySelectorAll("figure")];
+    if (figuras.length && figuras.length === fotos.length) {
+      figuras.forEach((figura, indice) => {
+        const img = figura.querySelector("img");
+        const boton = figura.querySelector("button");
+        aplicarFoto(img, fotos[indice]);
+        if (boton && img) boton.setAttribute("aria-label", "Ampliar foto: " + img.alt);
+      });
       return;
     }
-    grid.replaceChildren();
-    datos.galeria.forEach((foto, indice) => {
-      if (!foto || !foto.imagen) return;
-      const figura = document.createElement("figure");
-      figura.className = "revelar";
-      figura.style.transitionDelay = (indice % 3) * 70 + "ms";
-      const boton = document.createElement("button");
-      boton.type = "button";
-      boton.className = "galeria-btn";
-      const img = document.createElement("img");
-      img.src = foto.imagen;
-      img.alt = foto.alt || "Foto de " + datos.nombre;
-      img.width = 900;
-      img.height = 900;
-      img.loading = "lazy";
-      img.decoding = "async";
-      boton.appendChild(img);
-      figura.appendChild(boton);
-      grid.appendChild(figura);
-    });
-    if (!grid.childElementCount) {
+    if (!fotos.length) {
+      grid.replaceChildren();
       const aviso = document.createElement("p");
       aviso.className = "aviso-datos";
       aviso.textContent = "Todavía no hay fotos publicadas.";
       grid.appendChild(aviso);
+      return;
     }
+    grid.replaceChildren();
+    fotos.forEach((foto) => grid.appendChild(crearFigura(foto)));
+  }
+
+  function hoyBogotaClave() {
+    const dia = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Bogota",
+      weekday: "short",
+    }).format(new Date());
+    return { Sun: "0", Mon: "1", Tue: "2", Wed: "3", Thu: "4", Fri: "5", Sat: "6" }[dia] || "";
+  }
+
+  function marcarHoy() {
+    const clave = hoyBogotaClave();
+    document.querySelectorAll("#horarios tbody tr").forEach((fila) => {
+      const es = fila.getAttribute("data-dia") === clave;
+      fila.classList.toggle("hoy", es);
+      if (es) fila.setAttribute("aria-current", "date");
+      else fila.removeAttribute("aria-current");
+      const th = fila.querySelector("th");
+      if (!th) return;
+      let marca = th.querySelector(".hoy-etiqueta");
+      if (es) {
+        if (!marca) {
+          marca = document.createElement("span");
+          marca.className = "hoy-etiqueta";
+          th.appendChild(marca);
+        }
+        marca.textContent = "Hoy";
+      } else if (marca) {
+        marca.remove();
+      }
+    });
+  }
+
+  function pintarHorario() {
+    const filas = document.querySelectorAll("#horarios tbody tr");
+    if (Array.isArray(datos.horarios)) {
+      datos.horarios.forEach((item, indice) => {
+        const fila = filas[indice];
+        if (!fila || !item) return;
+        const th = fila.querySelector("th");
+        const td = fila.querySelector("td");
+        if (th) th.textContent = item.dia;
+        if (td) td.textContent = item.horas;
+        if (item.diaSemana != null) fila.setAttribute("data-dia", String(item.diaSemana));
+      });
+    }
+    marcarHoy();
   }
 
   function pintarVisita() {
     crearLineas(document.getElementById("direccion"), datos.direccion);
+    crearLineas(document.getElementById("pie-direccion"), datos.direccion);
 
     const telefono = document.getElementById("telefono");
+    const pieTelefono = document.getElementById("pie-telefono");
     if (datos.telefono) {
-      telefono.textContent = datos.telefono;
-      telefono.href = "tel:" + String(datos.telefono).replace(/[^\d+]/g, "");
-    }
-
-    const correo = document.getElementById("correo");
-    if (datos.correo) {
-      correo.textContent = datos.correo;
-      correo.href = "mailto:" + datos.correo;
-    }
-
-    if (Array.isArray(datos.horarios) && datos.horarios.length) {
-      const lista = document.getElementById("horarios");
-      lista.replaceChildren();
-      datos.horarios.forEach((fila) => {
-        const item = document.createElement("div");
-        const dia = document.createElement("dt");
-        dia.textContent = fila.dia;
-        const horas = document.createElement("dd");
-        horas.textContent = fila.horas;
-        item.append(dia, horas);
-        lista.appendChild(item);
+      const href = "tel:" + String(datos.telefono).replace(/[^\d+]/g, "");
+      [telefono, pieTelefono].forEach((nodo) => {
+        if (!nodo) return;
+        texto(nodo, datos.telefono);
+        nodo.href = href;
       });
     }
 
-    if (datos.textoReserva) document.getElementById("texto-reserva").textContent = datos.textoReserva;
+    const correo = document.getElementById("correo");
+    const pieCorreo = document.getElementById("pie-correo");
+    if (datos.correo) {
+      [correo, pieCorreo].forEach((nodo) => {
+        if (!nodo) return;
+        texto(nodo, datos.correo);
+        nodo.href = "mailto:" + datos.correo;
+      });
+    }
+
+    pintarHorario();
 
     const mapa = document.getElementById("mapa");
-    if (datos.mapa) {
-      mapa.src = urlMapaEmbebido();
-      mapa.title = "Mapa de " + datos.nombre + " en " + datos.ciudad;
+    if (mapa && datos.mapa) {
+      const src = urlMapaEmbebido();
+      if (mapa.getAttribute("src") !== src) mapa.src = src;
+      mapa.title = "Mapa de " + datos.nombre + " en " + (datos.barrio || datos.ciudad);
       const comoLlegar = document.getElementById("como-llegar");
-      comoLlegar.href = urlMapaExterno();
-      comoLlegar.target = "_blank";
-      comoLlegar.rel = "noopener noreferrer";
-      avisoExterno(comoLlegar);
+      if (comoLlegar) {
+        comoLlegar.href = urlMapaExterno();
+        comoLlegar.target = "_blank";
+        comoLlegar.rel = "noopener noreferrer";
+        avisoExterno(comoLlegar);
+      }
     }
   }
 
   function pintarTestimonios() {
     const seccion = document.getElementById("voces");
     const lista = document.getElementById("lista-testimonios");
+    if (!seccion || !lista) return;
     const reales = Array.isArray(datos.testimonios)
-      ? datos.testimonios.filter((item) => item && item.cita && item.nombre)
+      ? datos.testimonios.filter((item) => item && item.cita && item.nombre && !item.ejemplo)
       : [];
     if (!reales.length) {
       seccion.hidden = true;
@@ -458,8 +408,8 @@
     reales.forEach((item) => {
       const cita = document.createElement("blockquote");
       cita.className = "cita revelar";
-      const texto = document.createElement("p");
-      texto.textContent = item.cita;
+      const parrafo = document.createElement("p");
+      parrafo.textContent = item.cita;
       const pie = document.createElement("footer");
       pie.textContent = item.nombre;
       if (item.detalle) {
@@ -467,30 +417,21 @@
         detalle.textContent = item.detalle;
         pie.appendChild(detalle);
       }
-      cita.append(texto, pie);
+      cita.append(parrafo, pie);
       lista.appendChild(cita);
     });
   }
 
   function pintarPie() {
-    if (datos.nombre) document.getElementById("pie-nombre").textContent = datos.nombre;
-    if (datos.tagline) document.getElementById("pie-tagline").textContent = datos.tagline;
-    crearLineas(document.getElementById("pie-direccion"), datos.direccion);
-
-    const tel = document.getElementById("pie-telefono");
-    if (datos.telefono) {
-      tel.textContent = datos.telefono;
-      tel.href = "tel:" + String(datos.telefono).replace(/[^\d+]/g, "");
+    texto(document.getElementById("pie-nombre"), datos.nombre);
+    texto(document.getElementById("pie-tagline"), datos.tagline);
+    const legal = document.getElementById("pie-legal");
+    if (legal) {
+      legal.textContent = "© " + new Date().getFullYear() + " " + datos.nombre + ". " + datos.ciudad + ".";
     }
-
-    const correo = document.getElementById("pie-correo");
-    if (datos.correo) {
-      correo.textContent = datos.correo;
-      correo.href = "mailto:" + datos.correo;
-    }
-
     if (Array.isArray(datos.redes) && datos.redes.length) {
       const redes = document.getElementById("pie-redes");
+      if (!redes) return;
       redes.replaceChildren();
       datos.redes.forEach((red) => {
         if (!red || !red.url || !red.nombre) return;
@@ -505,15 +446,11 @@
         redes.appendChild(li);
       });
     }
-
-    document.getElementById("pie-legal").textContent =
-      "© " + new Date().getFullYear() + " " + datos.nombre + ". " + datos.ciudad + ".";
   }
 
   function pintarWhatsapp() {
-    const texto = datos.mensajeWhatsapp || "Hola, quiero reservar una mesa en " + datos.nombre + ".";
-    const url = urlWhatsapp(texto);
-    ["whatsapp", "enlace-whatsapp", "pie-whatsapp"].forEach((id) => {
+    const url = urlWhatsapp(datos.mensajeWhatsapp || "");
+    ["whatsapp", "enlace-whatsapp"].forEach((id) => {
       const enlace = document.getElementById(id);
       if (!enlace || !url) return;
       const etiqueta = enlace.querySelector(".sr-only");
@@ -525,22 +462,21 @@
       enlace.rel = "noopener noreferrer";
       if (etiqueta) enlace.appendChild(etiqueta);
       else avisoExterno(enlace);
-      if (id === "whatsapp") {
-        enlace.setAttribute("aria-label", "Reservar mesa por WhatsApp");
-        enlace.title = "Reservar por WhatsApp";
-      }
     });
+    const flotante = document.getElementById("whatsapp");
+    if (flotante) flotante.setAttribute("aria-label", "Escribir por WhatsApp, se abre en una pestaña nueva");
   }
 
   function iniciarNav() {
     const boton = document.getElementById("nav-toggle");
     const nav = document.getElementById("navegacion");
+    if (!boton || !nav) return;
     const etiqueta = boton.querySelector(".sr-only");
 
     function cerrado(abierto) {
       nav.classList.toggle("abierto", abierto);
       boton.setAttribute("aria-expanded", abierto ? "true" : "false");
-      etiqueta.textContent = abierto ? "Cerrar navegación" : "Abrir navegación";
+      if (etiqueta) etiqueta.textContent = abierto ? "Cerrar navegación" : "Abrir navegación";
       document.body.classList.toggle("nav-abierta", abierto);
     }
 
@@ -550,10 +486,6 @@
 
     nav.addEventListener("click", (evento) => {
       if (evento.target.closest("a")) cerrado(false);
-    });
-
-    document.querySelectorAll(".barra a").forEach((enlace) => {
-      enlace.addEventListener("click", () => cerrado(false));
     });
 
     document.addEventListener("keydown", (evento) => {
@@ -587,12 +519,34 @@
     );
   }
 
+  function diaSemana(fecha) {
+    const partes = fecha.split("-").map(Number);
+    return new Date(Date.UTC(partes[0], partes[1] - 1, partes[2])).getUTCDay();
+  }
+
+  function minutos(hora) {
+    const match = String(hora || "").match(/^(\d{2}):(\d{2})$/);
+    if (!match) return null;
+    return Number(match[1]) * 60 + Number(match[2]);
+  }
+
   function normalizarHora(valor) {
     const match = String(valor || "").match(/^(\d{2}):(\d{2})/);
     return match ? match[1] + ":" + match[2] : "";
   }
 
-  function esReservaFutura(fecha, hora) {
+  function turnosDe(fecha) {
+    const servicio = (datos && datos.servicio) || {};
+    const dia = String(diaSemana(fecha));
+    return servicio[dia] || servicio[Number(dia)] || [];
+  }
+
+  function textoTurnos(turnos) {
+    return turnos.map((par) => par[0] + "–" + par[1]).join(" y ");
+  }
+
+  function esFutura(fecha, hora) {
+    if (fecha < hoyBogota()) return false;
     const cuando = new Date(fecha + "T" + hora + ":00-05:00");
     if (Number.isNaN(cuando.getTime())) return false;
     return cuando.getTime() >= Date.now() - 60000;
@@ -616,27 +570,43 @@
 
   function validarReserva(reserva) {
     if (reserva.nombre.length < 2) {
-      return { mensaje: "Escribe tu nombre para reservar.", campo: "reserva-nombre" };
+      return { mensaje: "Escribe el nombre de la reserva.", campo: "reserva-nombre" };
     }
     const digitos = soloDigitos(reserva.telefono);
     if (digitos.length < 7 || digitos.length > 15) {
-      return { mensaje: "Escribe un teléfono donde podamos confirmar.", campo: "reserva-telefono" };
+      return { mensaje: "Déjanos un teléfono para confirmar.", campo: "reserva-telefono" };
     }
     if (!fechaValida(reserva.fecha)) {
-      return { mensaje: "Elige una fecha válida.", campo: "reserva-fecha" };
+      return { mensaje: "Elige la fecha de la reserva.", campo: "reserva-fecha" };
     }
-    if (!reserva.hora) {
-      return { mensaje: "Elige la hora de la reserva.", campo: "reserva-hora" };
+    if (!reserva.hora || minutos(reserva.hora) === null) {
+      return { mensaje: "Elige la hora.", campo: "reserva-hora" };
     }
-    if (!esReservaFutura(reserva.fecha, reserva.hora)) {
+    if (!esFutura(reserva.fecha, reserva.hora)) {
       return { mensaje: "Elige una fecha y una hora que todavía no hayan pasado.", campo: "reserva-fecha" };
     }
+    const turnos = turnosDe(reserva.fecha);
+    const dia = NOMBRES_DIA[diaSemana(reserva.fecha)];
+    if (!turnos.length) {
+      return {
+        mensaje: "El " + dia + " la casa está cerrada. Elige otro día.",
+        campo: "reserva-fecha",
+      };
+    }
+    const minuto = minutos(reserva.hora);
+    const dentro = turnos.some((par) => minuto >= minutos(par[0]) && minuto <= minutos(par[1]));
+    if (!dentro) {
+      return {
+        mensaje: "El " + dia + " servimos " + textoTurnos(turnos) + ".",
+        campo: "reserva-hora",
+      };
+    }
     const personas = Number(reserva.personas);
-    if (!Number.isInteger(personas) || personas < 1 || personas > 20) {
-      return { mensaje: "Indica entre 1 y 20 personas.", campo: "reserva-personas" };
+    if (!Number.isInteger(personas) || personas < 1 || personas > 12) {
+      return { mensaje: "La mesa es para 1 a 12 personas.", campo: "reserva-personas" };
     }
     if (reserva.notas.length > 400) {
-      return { mensaje: "Las notas son demasiado largas.", campo: "reserva-notas" };
+      return { mensaje: "Las notas van hasta 400 caracteres.", campo: "reserva-notas" };
     }
     return null;
   }
@@ -668,19 +638,32 @@
     );
   }
 
+  function fechaLarga(iso) {
+    const partes = iso.split("-").map(Number);
+    return new Intl.DateTimeFormat("es-CO", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(partes[0], partes[1] - 1, partes[2], 12)));
+  }
+
   function iniciarReserva() {
     const form = document.getElementById("form-reserva");
     if (!form) return;
     const fecha = document.getElementById("reserva-fecha");
     const error = document.getElementById("reserva-error");
+    const ok = document.getElementById("reserva-ok");
+    const okTexto = document.getElementById("reserva-ok-texto");
+    const okEnlace = document.getElementById("reserva-ok-enlace");
     const fijarMinimo = () => {
-      fecha.min = hoyBogota();
+      if (fecha) fecha.min = hoyBogota();
     };
     fijarMinimo();
-    fecha.addEventListener("focus", fijarMinimo);
+    if (fecha) fecha.addEventListener("focus", fijarMinimo);
 
     form.addEventListener("input", () => {
-      if (error.hidden) return;
+      if (!error || error.hidden) return;
       error.hidden = true;
       error.textContent = "";
     });
@@ -691,6 +674,7 @@
       const reserva = leerReserva(form);
       const fallo = validarReserva(reserva);
       if (fallo) {
+        if (ok) ok.hidden = true;
         error.hidden = false;
         error.textContent = fallo.mensaje;
         marcarCampos(fallo.campo);
@@ -698,7 +682,8 @@
         if (campo) campo.focus();
         return;
       }
-      const url = urlWhatsapp(mensajeReserva(reserva));
+      const mensaje = mensajeReserva(reserva);
+      const url = urlWhatsapp(mensaje);
       if (!url) {
         error.hidden = false;
         error.textContent = "Aún no tenemos el WhatsApp configurado. Llama al teléfono de la página para reservar.";
@@ -708,8 +693,17 @@
       error.hidden = true;
       error.textContent = "";
       marcarCampos("");
-      const ventana = window.open(url, "_blank", "noopener,noreferrer");
-      if (!ventana) window.location.href = url;
+      if (okTexto) {
+        okTexto.textContent =
+          "Listo. Abrimos WhatsApp con tu reserva del " + fechaLarga(reserva.fecha) + " a las " + reserva.hora + ". Envíala para confirmar la mesa.";
+      }
+      if (okEnlace) {
+        okEnlace.href = url;
+        okEnlace.target = "_blank";
+        okEnlace.rel = "noopener noreferrer";
+      }
+      if (ok) ok.hidden = false;
+      window.open(url, "_blank", "noopener");
     });
   }
 
@@ -718,23 +712,24 @@
     const cerrar = document.getElementById("lightbox-cerrar");
     const anterior = document.getElementById("lightbox-anterior");
     const siguiente = document.getElementById("lightbox-siguiente");
-    if (!dialogo || !cerrar) return;
+    const grid = document.getElementById("galeria-grid");
+    if (!dialogo || !cerrar || !grid) return;
 
     let imagen = null;
     let indice = 0;
     let origen = null;
+    const pie = document.getElementById("lightbox-pie");
 
     function fotos() {
-      return [...document.querySelectorAll(".galeria-btn img")];
+      return [...grid.querySelectorAll(".galeria-btn img")];
     }
 
     function asegurarImagen() {
       if (imagen) return imagen;
       imagen = document.createElement("img");
       imagen.id = "lightbox-img";
-      imagen.width = 1200;
-      imagen.height = 800;
-      dialogo.appendChild(imagen);
+      imagen.alt = "";
+      dialogo.insertBefore(imagen, dialogo.firstChild);
       return imagen;
     }
 
@@ -746,11 +741,15 @@
       const vista = asegurarImagen();
       vista.src = foto.currentSrc || foto.src;
       vista.alt = foto.alt;
+      if (pie) pie.textContent = foto.alt || "";
       origen = foto.closest("button");
-      if (!dialogo.open) dialogo.showModal();
+      if (!dialogo.open) {
+        dialogo.showModal();
+        cerrar.focus();
+      }
     }
 
-    document.getElementById("galeria-grid").addEventListener("click", (evento) => {
+    grid.addEventListener("click", (evento) => {
       const boton = evento.target.closest(".galeria-btn");
       if (!boton) return;
       const lista = fotos();
@@ -759,8 +758,8 @@
     });
 
     cerrar.addEventListener("click", () => dialogo.close());
-    anterior.addEventListener("click", () => mostrar(indice - 1));
-    siguiente.addEventListener("click", () => mostrar(indice + 1));
+    if (anterior) anterior.addEventListener("click", () => mostrar(indice - 1));
+    if (siguiente) siguiente.addEventListener("click", () => mostrar(indice + 1));
 
     dialogo.addEventListener("click", (evento) => {
       if (evento.target === dialogo) dialogo.close();
@@ -788,6 +787,7 @@
       nodos.forEach((nodo) => nodo.classList.add("visible"));
       return;
     }
+    document.documentElement.classList.add("animar");
     const observador = new IntersectionObserver(
       (entradas) => {
         entradas.forEach((entrada) => {
@@ -796,22 +796,57 @@
           observador.unobserve(entrada.target);
         });
       },
-      { threshold: 0.14, rootMargin: "0px 0px -8% 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
     );
     nodos.forEach((nodo) => observador.observe(nodo));
   }
 
   function iniciarBarra() {
     const barra = document.getElementById("barra");
-    const actualizar = () => barra.classList.toggle("con-borde", window.scrollY > 8);
+    if (!barra) return;
+    const actualizar = () => barra.classList.toggle("scrolled", window.scrollY > 12);
     actualizar();
     window.addEventListener("scroll", actualizar, { passive: true });
   }
 
+  function iniciarParallax() {
+    const lienzo = document.querySelector(".hero-lienzo");
+    const hero = document.querySelector(".hero");
+    if (!lienzo || !hero || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let activo = false;
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        activo = entradas.some((entrada) => entrada.isIntersecting);
+        if (!activo) lienzo.style.transform = "";
+      },
+      { threshold: 0 }
+    );
+    observador.observe(hero);
+    let pendiente = false;
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!activo || pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(() => {
+          pendiente = false;
+          if (window.innerWidth < 900) {
+            lienzo.style.transform = "";
+            return;
+          }
+          const y = Math.max(-28, Math.min(28, window.scrollY * 0.06));
+          lienzo.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)";
+        });
+      },
+      { passive: true }
+    );
+  }
+
   function iniciarScrollSpy() {
-    const secciones = [...document.querySelectorAll("main section[id]")];
-    const enlaces = [...document.querySelectorAll("#navegacion a, #enlace-menu")];
-    if (!("IntersectionObserver" in window)) return;
+    const secciones = [...document.querySelectorAll("main section[id]")].filter((seccion) => !seccion.hidden);
+    const enlaces = [...document.querySelectorAll("#navegacion a")];
+    if (!("IntersectionObserver" in window) || !enlaces.length) return;
 
     const observador = new IntersectionObserver(
       (entradas) => {
@@ -838,33 +873,24 @@
   }
 
   function iniciar() {
-    if (!datos || !datos.nombre) {
-      mostrarAviso("No pudimos cargar los datos del restaurante. El horario, la dirección y el contacto siguen en la página.");
-      iniciarNav();
-      iniciarReserva();
-      return;
-    }
+    iniciarNav();
+    iniciarReserva();
+    if (!datos || !datos.nombre) return;
     try {
-      document.documentElement.classList.add("animar");
       pintarIdentidad();
-      pintarNavegacion();
       pintarCarta();
       pintarGaleria();
       pintarVisita();
       pintarTestimonios();
       pintarPie();
       pintarWhatsapp();
-      fijarAnclasReserva();
-      iniciarNav();
-      iniciarReserva();
       iniciarLightbox();
       iniciarRevelado();
       iniciarBarra();
+      iniciarParallax();
       iniciarScrollSpy();
     } catch (error) {
       revelarEstatico();
-      mostrarAviso("Algo falló al preparar la página. El horario, la dirección y el contacto siguen disponibles.");
-      iniciarNav();
     }
   }
 
