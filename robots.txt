@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /js/admin/
+Disallow: /Restaurante-beta/admin.html
+Disallow: /Restaurante-beta/js/admin/
 
 Sitemap: https://mateoisaza2299-star.github.io/Restaurante-beta/sitemap.xml
