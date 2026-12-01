@@ -20,7 +20,7 @@ Abre `http://localhost:8765`.
 
 ## Panel de prueba
 
-Hay un panel interno para mostrar operación de sala y cocina. No está enlazado desde la landing y no es el sitio público.
+Hay un panel interno para mostrar operación de sala y cocina. En la landing, el botón **Acceso de equipo** (menú y pie de página) abre `admin.html`, así se llega desde el teléfono o el computador. Sigue sin login: no es el sitio público.
 
 ```bash
 python3 -m http.server 8765

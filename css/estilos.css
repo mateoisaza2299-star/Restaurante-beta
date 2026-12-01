@@ -326,6 +326,13 @@ body.nav-abierta .barra {
   padding: 0.2rem 1.15rem 0.8rem;
 }
 
+.navegacion a.acceso-equipo {
+  justify-content: center;
+  margin: 0.7rem 0 0.15rem;
+  border: 1px solid var(--brasa);
+  color: var(--brasa);
+}
+
 .navegacion a {
   display: flex;
   align-items: center;
@@ -847,6 +854,10 @@ body.nav-abierta .barra {
   font-size: 0.88rem;
 }
 
+.acceso-pie {
+  margin-top: 1rem;
+}
+
 .noscript {
   margin: 0;
   padding: calc(var(--barra) + 0.8rem) 1.15rem 1rem;
@@ -1101,6 +1112,20 @@ dialog.lightbox:not([open]) {
   .navegacion a.activo {
     color: var(--tinta);
     border-bottom-color: var(--brasa);
+  }
+
+  .navegacion a.acceso-equipo {
+    margin: 0;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--brasa);
+    color: var(--brasa);
+  }
+
+  .navegacion a.acceso-equipo:hover,
+  .navegacion a.acceso-equipo.activo {
+    color: var(--brasa-hover);
+    border-color: var(--brasa-hover);
   }
 
   .hero {
